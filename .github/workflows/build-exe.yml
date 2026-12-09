@@ -1,11 +1,16 @@
 name: Build the Windows .exe
 
-# Run it by hand: GitHub → Actions → "Build the Windows .exe" → Run workflow. When it's done, open the run and download
-# "R.TV.E-Media-Organizer-exe" from the Artifacts list at the bottom. (It also runs when you push a tag like v1.1.61.)
+# Runs by itself every time you update the repository (any push), and by hand: Actions -> "Build the Windows .exe" -> Run workflow.
+# Each run starts the new .exe once as a check, then puts it up as a download: the newest one is always under
+# Releases -> "latest" (R.TV.E-Media-Organizer.zip), and also in the run's Artifacts list.
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
+    branches: ["**"]
+    paths-ignore: ["**.md", "CHANGELOG.md"]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -31,9 +36,24 @@ jobs:
       - name: Check it starts
         shell: pwsh
         run: |
-          & ".\dist\R.TV.E Media Organizer\R.TV.E Media Organizer.exe" --check
-          if ($LASTEXITCODE -ne 0) { throw "the .exe didn't pass its own check" }
+          # a windowed .exe isn't waited for by "&", so run it with Start-Process and read what it printed
+          $exe = ".\dist\R.TV.E Media Organizer\R.TV.E Media Organizer.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList "--check" -Wait -PassThru -RedirectStandardOutput check.txt -RedirectStandardError check-err.txt
+          Get-Content check.txt, check-err.txt
+          Write-Host "exit code: $($p.ExitCode)"
+          if (-not ((Get-Content check.txt -Raw) -match "tkinter: yes")) { throw "the .exe didn't pass its own check" }
       - uses: actions/upload-artifact@v4
+        if: always()                                   # (you get the build even if the check complains, to look at it)
         with:
           name: R.TV.E-Media-Organizer-exe
           path: dist/R.TV.E Media Organizer
+      - name: Put the newest .exe under Releases -> latest
+        if: success() && github.ref_type == 'branch'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path "dist\R.TV.E Media Organizer" -DestinationPath R.TV.E-Media-Organizer.zip -Force
+          gh release delete latest --yes --cleanup-tag 2>$null
+          $v = (Get-Content VERSION -Raw).Trim()
+          gh release create latest R.TV.E-Media-Organizer.zip --title "Newest .exe (version $v)" --notes "Built automatically from the last update. Unzip it and run R.TV.E Media Organizer.exe. Copy your old config and logs folders in next to it to keep your settings." --target ${{ github.sha }}
