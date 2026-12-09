@@ -124,6 +124,20 @@ def in_movies(path):
     parts = [x.lower() for x in os.path.normpath(os.path.dirname(path)).replace("\\", "/").split("/") if x]
     return any(x in ("movie", "movies", "film", "films") or x.endswith(" movies") or x.endswith(" films") for x in parts)
 
+def _title_is_episode_title(path, p):
+    """an episode known only by its number ("104 - Title Four.avi", "E07 - Seven.mkv") in its show's folder: the words in the name are the
+    episode's title, and the show is the folder's. A name that already carries the show ("Show - 04 - Four") is left as it is."""
+    try:
+        d = os.path.dirname(os.path.normpath(path))
+        for _ in range(3):
+            if not M._SEASONISH.match(os.path.basename(d).strip()): break
+            d = os.path.dirname(d)
+        folder = M.show_folder(path)
+        if not folder or IP.is_category(d) or IP._like(folder, p["title"]) or IP._like(p["title"], folder): return p
+        if IP._norm(folder) in IP._norm(os.path.splitext(os.path.basename(path))[0]): return p       # the name carries the show's name
+        return dict(p, title=folder, ep_title_hint=p.get("ep_title_hint") or p["title"])
+    except Exception: return p
+
 def video(path):
     """dict(kind=episode|seriesmovie|movie, name, year, season, episodes, ep_title, genre, show, related, quality) or None"""
     base = os.path.splitext(os.path.basename(path))[0]
@@ -135,6 +149,8 @@ def video(path):
         p = M.parse(path)
         if not p: return None
         if p["kind"] == "movie": p = dict(p, title=re.sub(r"^0\d[\s.]+(?=[^\d\s])", "", p["title"]))     # "02 Iron Man 2": the folder's number isn't the title
+        if p["kind"] == "episode" and not re.search(r"(?i)(?<![a-z0-9])s\d{1,2}[ ._-]?e\d|(?<!\d)\d{1,2}x\d{2}", base):
+            p = _title_is_episode_title(path, p)                         # "104 - Title Four": numbered only, so "Title Four" isn't the show
     mine = (C.get("media.my_names") or {}).get(str(p.get("title") or "").lower())     # a name you typed for it before
     if mine: p = dict(p, title=mine, yours=True)
     if p["kind"] == "absolute" or p.get("absolute_guess"):               # only a number: the show's own seasons decide

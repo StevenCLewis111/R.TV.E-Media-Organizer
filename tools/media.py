@@ -241,10 +241,15 @@ def counts_straight(path):
     nums, padded = set(), False
     try: names = [os.path.splitext(n)[0] for n in os.listdir(folder)]
     except OSError: names = []
+    try:
+        from tools import in_place as _IP
+        fs = _IP.season_of(os.path.basename(folder))            # "Season 2": a 201, 208 or 0216 in it is season 2, not episode 201
+    except Exception: fs = None
     for n in names:
         if re.search(r"(?i)\bs\d{1,2}[ ._-]?e\d|\b\d{1,2}x\d{2}", n): continue          # these say their season themselves
         n = re.sub(r"(?i)\b(?:19|20)\d{2}\b|\b\d{3,4}p\b|[xh]\.?26[45]|\b(?:480|576|720|1080|2160)\b", " ", n)
         for m in re.finditer(r"(?<![\d])(\d{2,4})(?![\d])", n):
+            if fs and re.fullmatch(r"0?%d\d{2}" % fs, m.group(1)): continue          # 201 / 0216 in the Season 2 folder: season 2's own numbers
             nums.add(int(m.group(1))); padded = padded or (m.group(1).startswith("0") and len(m.group(1)) >= 3)
     run = any(h in nums and h - 1 in nums and h - 2 in nums for h in range(100, max(nums or {0}) + 1, 100))
     out = padded or run
@@ -270,6 +275,15 @@ def _episode_by_number(name, path, g):
                         "ep_title_hint": "Pilot"}
         return None
     if g.get("type") != "episode" or not eps: return None
+    try:
+        from tools import in_place as _IP
+        fs = _IP.season_of(os.path.basename(os.path.dirname(path)))
+    except Exception: fs = None
+    if fs and not re.search(r"(?i)\bs\d{1,2}[ ._-]?e\d|\b\d{1,2}x\d{2}|season[ ._-]*\d", stem):
+        z = re.search(r"(?<![\d])0%d(\d{2})(?![\d])" % fs, stem)                     # "Show 0216" in Season 2: episode 16
+        if z and int(z.group(1)):
+            return {"kind": "episode", "title": title or show, "year": g.get("year"), "season": fs, "episodes": [int(z.group(1))], "quality": q,
+                    "source": "", "ep_title_hint": str(g.get("episode_title") or "")}
     said_season = re.search(r"(?i)\bs\d{1,2}[ ._-]?e\d|\b\d{1,2}x\d{2}|season[ ._-]*\d", stem)
     if season == 0 and said_season: return None                                    # a real special (S00E01): read as usual
     if season not in (None, 0):

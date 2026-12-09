@@ -1,13 +1,8 @@
 {
   "tools": {
-    "access": "everything",
+    "access": "listed",
     "allowed_folders": [
-      "~/Documents",
-      "~/Downloads",
-      "~/Desktop",
-      "~/Pictures",
-      "~/Videos",
-      "~/Music"
+      "/tmp/pytest-of-root/pytest-204/test_sort_only_reads_the_files0"
     ],
     "max_tool_rounds": 10
   },
@@ -61,7 +56,8 @@
     "music_to": "mp3",
     "music_layout": "album",
     "library": "",
-    "cartoon_sort": false
+    "cartoon_sort": false,
+    "my_names": {}
   },
   "convert": {
     "use_gpu": true,

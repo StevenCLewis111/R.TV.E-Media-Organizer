@@ -737,3 +737,34 @@ def test_converting_shows_only_the_big_bar_and_says_how_many_run_at_once(page):
     pg._progress()
     assert "2 at once" in pg.status.cget("text") and "a.avi" not in pg.status.cget("text")
     pg._busy = False; pg._job = None
+
+def test_correcting_a_wrong_mass_rename_teaches_the_rest(page):
+    """the suggestions got 103 wrong (S01E103): you type the right name once, the other wrong ones are fixed from it, yours stays"""
+    pg, folder, w = page
+    import sheet
+    show = folder / "Real Monsters"
+    for n in ("Show 104.avi", "Show 105.avi", "Show 206.avi"): (show / n).write_bytes(b"x" * 10)
+    pg.tree.item(str(show), open=True); pg._fill_node(str(show))
+    wrong = {n: f"Show S01E{n[5:8]}.avi" for n in ("Show 104.avi", "Show 105.avi", "Show 206.avi")}   # the mass rename's mistakes
+    for n, bad in wrong.items(): pg.set_change(str(show / n), str(show / bad))
+    a = str(show / "aarm_101_the_switch.avi")
+    pg._set_typed(a, "Show (1994) S01E01")
+    s = list(sheet._stack)[-1]
+    next(b for b in s.buttons.winfo_children() if "This folder" in str(b.cget("text"))).command()
+    got = {n: os.path.basename(pg.changes[os.path.normcase(str(show / n))]) for n in wrong}
+    assert got == {"Show 104.avi": "Show (1994) S01E04.avi", "Show 105.avi": "Show (1994) S01E05.avi", "Show 206.avi": "Show (1994) S02E06.avi"}
+    assert os.path.basename(pg.changes[os.path.normcase(a)]) == "Show (1994) S01E01.avi"               # what you typed stays
+
+def test_tab_learns_quietly_and_the_ask_comes_when_you_stop(page):
+    pg, folder, w = page
+    import sheet
+    show = folder / "Real Monsters"
+    for n in ("Show 104.avi", "Show 105.avi"): (show / n).write_bytes(b"x" * 10)
+    pg.tree.item(str(show), open=True); pg._fill_node(str(show))
+    a, b = str(show / "aarm_101_the_switch.avi"), str(show / "aarm_102_x.avi")
+    before = len(sheet._stack)
+    pg._set_typed(a, "Show S01E01", offer=False)                       # Tab on: no pop-up yet
+    assert len(sheet._stack) == before
+    pg._set_typed(b, "Show S01E02")                                    # stop: it asks, having learned from both
+    s = list(sheet._stack)[-1]
+    assert "2 renames" in " ".join(str(c.cget("text")) for c in s.body.winfo_children() if hasattr(c, "cget") and "text" in c.keys())

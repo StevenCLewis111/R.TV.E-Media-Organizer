@@ -2,6 +2,14 @@
 
 Each version's notes are what the Organizer shows you before it updates itself.
 
+## 1.1.65 (2026-12-09)
+- New: when you check the suggested names and one is wrong, type the right name and it learns from it: the other suggestions in that show that follow the same wrong pattern are offered again the way you named it. Names you typed yourself are never replaced by a new scan. A pop-up asks whether to rename the rest the learned way, only when that would change something. Pressing Tab to move on learns quietly and asks when you stop.
+
+## 1.1.64 (2026-12-09)
+- New: the Organizer learns how you name a show from the renames you type. After one or two it works out which number in the old name is the episode (S01E03, 103, 0216, "Ep 6", the 3rd number...), where the season comes from (the file, its "Season 2" folder, or one fixed season), your show name with year or extra info, your title style and the folder it goes to, and offers the rest of the show that way. Episodes from different places each get their own reading. Two files that would get the same name are left alone.
+- Fixed: one padded number (0216) in a Season 2 folder no longer makes the whole folder read as absolute numbers (S01E201, wrong "extra copy" deletes). "Show 0216" in Season 2 is S02E16.
+- Fixed: with Sort on and Rename off, files like "104 - Title Four.avi" are sorted under their show, not under their episode title, and wrongly placed files go to the season their name says.
+
 ## 1.1.63 (2026-12-09)
 - Fixed: the Frame color and Background color sliders in Settings had gone missing (they were squeezed to nothing). They're back, with the Theme label centered beside them. Reset colors is removed.
 

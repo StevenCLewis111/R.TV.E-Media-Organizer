@@ -64,6 +64,7 @@ class OrganizePage:
         self.page, self.win = page, win
         self.root_dir = ""
         self.changes = {}                 # normcase(src) -> new full path (files and folders)
+        self._named = set()               # the ones whose name you typed yourself (a correction stays yours)
         self.src_of = {}                  # normcase(src) -> src as written
         self.plan = {}                    # normcase(src) -> her plan item (dest, convert, height, label, tags)
         self.info = {}                    # normcase(path) -> {"res", "len"}
@@ -506,7 +507,7 @@ class OrganizePage:
     def open_folder(self, d):
         d = os.path.normpath((d or "").strip().strip('"'))
         if not os.path.isdir(d): self._say(f"There's no folder at {d}."); return
-        if _n(d) != _n(self.root_dir or "."): self.changes.clear(); self.plan.clear(); self.src_of.clear()
+        if _n(d) != _n(self.root_dir or "."): self.changes.clear(); self.plan.clear(); self.src_of.clear(); self._named.clear()
         self.root_dir = d; self._scanned = False
         self.folder_e.delete(0, "end"); self.folder_e.insert(0, d)
         auto = os.path.join(d, "Delete")                                         # made when something first goes there
@@ -538,7 +539,7 @@ class OrganizePage:
             tidy.discard_partials(p)
         tidy.clear_pending(); tidy.clear_draft()
         self._restoring = False
-        self.changes.clear(); self.plan.clear(); self.src_of.clear(); OrganizePage.unknown = set(); self.info.clear()
+        self.changes.clear(); self.plan.clear(); self.src_of.clear(); self._named.clear(); OrganizePage.unknown = set(); self.info.clear()
         self._busy = False; self.root_dir = ""; self._del_auto = ""
         for e in (self.folder_e, self.del_e, self.lib_e): e.delete(0, "end")
         for k in self.steps: self.steps[k] = False
@@ -865,7 +866,7 @@ class OrganizePage:
         self._busy = False; self._scanned = bool(p) and not err; self._update_scan()                     # (Scan stays grey until a choice changes)
         if err or not p: self._say(f"The suggestions didn't work: {err}"); self._count(); return
         log.info("suggestions ready: %d items, %d unknown", len(p["items"]), len(p["unknown"]))
-        mine = {k for k in self.changes if k not in self.plan}                        # your own edits stay yours
+        mine = {k for k in self.changes if k not in self.plan} | (self._named & set(self.changes))                        # your own edits stay yours
         manual = {k: v for k, v in self.plan.items() if v.get("manual")}              # so do the types you picked for files
         self.plan.clear(); OrganizePage.unknown = {_n(u) for u in p["unknown"]}
         same = 0
@@ -1009,12 +1010,11 @@ class OrganizePage:
 
     def _set_typed(self, src, text, offer=True):      # (Tab moving on to the next file doesn't stop to ask)
         new = self._parse_typed(src, text)
-        if new and not os.path.isdir(src): self._learn_name(src, new)
+        if new and not os.path.isdir(src): self._learn_name(src, new); self._named.add(_n(src))
         old_dest, _ = self.dest_of(src)
         self.set_change(src, new)
-        if not offer: return
-        if new and not os.path.isdir(src): self._offer_same_way(src, new)
-        elif new and os.path.isdir(src): self._offer_folders_same_way(src, new)
+        if new and not os.path.isdir(src): self._offer_same_way(src, new, ask=offer)
+        if offer and new and os.path.isdir(src): self._offer_folders_same_way(src, new)
 
     def set_change(self, src, new, follow=True):
         key = _n(src); self.src_of[key] = src
@@ -1048,8 +1048,8 @@ class OrganizePage:
             if not i.endswith("|dummy"): self.set_change(i, self._delete_path(i))
 
     # ---------------------------------------------------------------- rename one episode: the rest the same way
-    def _offer_same_way(self, src, new):
-        from tools import rename_like as R
+    def _offer_same_way(self, src, new, ask=True):
+        from tools import rename_like as R, learn_names as LN
         pat = R.pattern_of(src, new)
         if not pat: return
         here = os.path.dirname(src)
@@ -1058,7 +1058,7 @@ class OrganizePage:
             for d, dirs, files in os.walk(folder):
                 for f in sorted(files):
                     p = os.path.join(d, f)
-                    if _n(p) == _n(src) or _kind(p) != "video" or not R.code_of(f): continue        # (captions follow their video)
+                    if _n(p) == _n(src) or _kind(p) != "video" or _n(p) in self._named: continue    # (captions follow their video; ones you typed yourself stay)
                     out.append(p)
                 if not deep: break
             return out
@@ -1079,18 +1079,26 @@ class OrganizePage:
         def title_for(p):
             it = self.plan.get(_n(p))
             return (R.title_in(it["dest"]) if it and it.get("dest") else None) or R.title_in(p)
+        learner = self.__dict__.setdefault("_learners", {}).setdefault(_n(show_dir), LN.Learner())
+        learner.teach(src, new)
+        if not ask: return                                                                 # (Tab on to the next: learns now, asks when you stop)
         def plan_for(paths):
             out = []
+            fresh, left = learner.propose_all(paths, {p: title_for(p) for p in paths})        # what your renames so far have shown
+            out += [(p, os.path.normpath(n)) for p, n, _ in fresh]
+            paths = [p for p, _ in left if R.code_of(p)]
             for p in paths:
                 n = R.rename_like(pat, p, title_for(p))
                 if not n: continue
                 if not os.path.isabs(n): n = os.path.join(os.path.dirname(p), n)
                 out.append((p, os.path.normpath(n)))
-            return out
+            return [(p, n) for p, n in out if _n(self.changes.get(_n(p)) or "") != _n(n)]      # only what would change from what's planned now
         a, b = plan_for(near), plan_for(whole)
+        if not a and not b: return
         s = sheet.Sheet(self.win, "Rename the others the same way?", width=760)
-        T.Label(s.body, f"You named it:  {os.path.basename(new)}\nThe others can follow the same pattern, each with its own season "
-                        "and episode number (and its own title when it's known):", kind="small", justify="left", wraplength=700).pack(anchor="w")
+        seen = learner.count()
+        T.Label(s.body, f"You named it:  {os.path.basename(new)}\n" + (f"Learned from your {seen} renames of this show. " if seen > 1 else "") +
+                        "The others can follow the same pattern, each with its own season and episode number (and its own title when it's known):", kind="small", justify="left", wraplength=700).pack(anchor="w")
         lst = tk.Text(s.body, height=12, wrap="none", bd=0); T.style_text(lst); lst.pack(fill="both", expand=True, pady=(8, 0))
         for p, n in (b or a)[:200]: lst.insert("end", f"{os.path.basename(p)}  →  {os.path.basename(n)}\n")
         lst.configure(state="disabled")
@@ -1552,7 +1560,7 @@ class OrganizePage:
             from tools import tidy; tidy.clear_pending()                           # (finished, or you stopped it: nothing to carry on)
         log.info("do it finished (%s): %s", j.status, (j.message or "")[:300])
         if j.status == "done":
-            self.changes.clear(); self.plan.clear(); self.src_of.clear(); OrganizePage.unknown = set()
+            self.changes.clear(); self.plan.clear(); self.src_of.clear(); self._named.clear(); OrganizePage.unknown = set()
             msg = j.message or "Done."
         else: msg = f"It stopped part way: {j.message}. What's done is done; press Scan to see what's left."
         self.reload(); self._say(msg, 100 if j.status == "done" else None)   # (after reload, so the result stays on screen)
