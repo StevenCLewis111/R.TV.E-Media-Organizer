@@ -2,6 +2,9 @@
 
 Each version's notes are what the Organizer shows you before it updates itself.
 
+## 1.1.63 (2026-12-09)
+- Fixed: the Frame color and Background color sliders in Settings had gone missing (they were squeezed to nothing). They're back, with the Theme label centered beside them. Reset colors is removed.
+
 ## 1.1.62 (2026-12-09)
 - GitHub now builds the Windows .exe by itself on every update of the repository, tests that it starts, and puts the newest one under Releases -> latest (`.github/workflows/build-exe.yml`).
 

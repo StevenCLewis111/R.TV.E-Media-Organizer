@@ -158,17 +158,9 @@ class AppWindow:
         saved = T.load_saved()
         self.hue_b = tk.DoubleVar(value=saved.get("border_hue", 0.38)); self.hue_bg = tk.DoubleVar(value=saved.get("bg_hue", 0.62))
         self.opac = tk.DoubleVar(value=saved.get("opacity", 1.0))                      # (no slider any more: it stays as it was saved)
-        left = tk.Frame(page); left.pack(side="left"); self._bg(left, inner=True)
-        for label, var in (("Frame color", self.hue_b), ("Background color", self.hue_bg)):
-            r = tk.Frame(left); r.pack(fill="x", pady=4); self._bg(r, inner=True)
-            T.Label(r, label, inner=True, width=18, anchor="w").pack(side="left")
-            T.HueSlider(r, var, command=self._apply_theme, rainbow=True, inner=True).pack(side="left")
-        T.Button(page, "Reset colors", lambda: (T.reset(), self._sync_theme())).pack(side="left", padx=(16, 0))
-
-    def _sync_theme(self):
-        try:
-            s = T.load_saved(); self.hue_b.set(s.get("border_hue", 0.38)); self.hue_bg.set(s.get("bg_hue", 0.62)); self.opac.set(s.get("opacity", 1.0))
-        except Exception: log.debug("couldn't refresh the sliders", exc_info=True)
+        for i, (label, var) in enumerate((("Frame color", self.hue_b), ("Background color", self.hue_bg))):       # a grid: the label (in the row) sits centered beside both sliders
+            T.Label(page, label, inner=True, width=18, anchor="w").grid(row=i, column=0, sticky="w", pady=4)
+            T.HueSlider(page, var, command=self._apply_theme, rainbow=True, inner=True).grid(row=i, column=1, sticky="w", pady=4)
 
     def _apply_theme(self):
         T.set_border_hue(self.hue_b.get(), notify=False); T.set_background_hue(self.hue_bg.get(), self.opac.get())
