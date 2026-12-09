@@ -1,0 +1,27 @@
+# Runs each program's tests on Windows and Linux whenever code is pushed, so a broken change is caught before it's released.
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        dir: ["Scarlett", "Retro TV Emulator Organizer"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        shell: bash
+        run: |
+          if [ ! -d "${{ matrix.dir }}" ]; then echo "not in the repo yet"; exit 0; fi
+          cd "${{ matrix.dir }}"
+          python -m pip install -r requirements.txt
+          python -m pytest -q
+          python main.py --selftest

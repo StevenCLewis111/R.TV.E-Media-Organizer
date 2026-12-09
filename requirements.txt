@@ -1,0 +1,8 @@
+# The Organizer needs Python 3.11+ (with Tcl/Tk, ticked by default in the python.org installer). These add-ons do the work:
+guessit>=3.8       # reads movie and TV file names, e.g. The.Expanse.S02E05.1080p.mkv
+imageio-ffmpeg>=0.5  # FFmpeg for converting video and music (includes Intel Quick Sync)
+mutagen            # reads and writes music tags (artist, album, song)
+send2trash         # the Recycle Bin, when no delete folder is set
+pillow>=10         # cover art and the window icon
+# for the tests
+pytest>=8

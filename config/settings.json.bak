@@ -1,0 +1,175 @@
+{
+  "tools": {
+    "access": "everything",
+    "allowed_folders": [
+      "~/Documents",
+      "~/Downloads",
+      "~/Desktop",
+      "~/Pictures",
+      "~/Videos",
+      "~/Music"
+    ],
+    "max_tool_rounds": 10
+  },
+  "ui": {
+    "text_scale": 1.0,
+    "always_on_top": false,
+    "window": "",
+    "hotkey": "ctrl+alt+space",
+    "tray": true,
+    "close_to_tray": false,
+    "avatar_share": 0.4
+  },
+  "organize": {
+    "folder": "",
+    "convert_which": "all",
+    "keep_originals": false,
+    "duplicates": true,
+    "size": "",
+    "genres": false,
+    "library": "",
+    "delete_to": "",
+    "layout": "in_place",
+    "steps": {
+      "rename": false,
+      "convert": false,
+      "sort": false,
+      "cleanup": false
+    }
+  },
+  "media": {
+    "rename": false,
+    "genre_order": [],
+    "movie_years": "remakes",
+    "number_series": false,
+    "group_series": false,
+    "leave_alone": [],
+    "keep_names": [],
+    "episode_titles": false,
+    "season_folders": "show",
+    "track_numbers": true,
+    "segments": "letter",
+    "sort": false,
+    "movie_genre_in_name": false,
+    "movie_rating_in_name": false,
+    "music_name": "auto",
+    "sort_movies": "flat",
+    "movie_folders": true,
+    "sort_tv": "flat",
+    "sort_music_genre": false,
+    "video_to": "mp4",
+    "music_to": "mp3",
+    "music_layout": "album",
+    "library": "",
+    "cartoon_sort": false
+  },
+  "convert": {
+    "use_gpu": true,
+    "encoder": "auto",
+    "parallel": "auto",
+    "lane_caps": {},
+    "ffmpeg": "",
+    "cpu_helps": true
+  },
+  "debug": false,
+  "updates": {
+    "repo": "StevenCLewis111/AI-Assistant",
+    "auto_check": true,
+    "last_check": "",
+    "available": ""
+  },
+  "assistant_name": "The Scarlett Witch",
+  "user_name": "Steve",
+  "spell": {
+    "check": true,
+    "words": []
+  },
+  "library": {
+    "gather": true,
+    "folders": [],
+    "every_minutes": 60,
+    "grab_covers": false,
+    "listen": true
+  },
+  "brain": {
+    "engine": "off",
+    "model": "qwen3:4b",
+    "cloud_model": "claude-sonnet-5-5",
+    "eyes": "",
+    "url": "http://127.0.0.1:8080/v1",
+    "ollama_url": "http://127.0.0.1:11434/v1",
+    "temperature": 0.6,
+    "thinking": false,
+    "max_tokens": 2048,
+    "context": 8192,
+    "low_memory": true
+  },
+  "claude": {
+    "accounts": [],
+    "active": ""
+  },
+  "phone": {
+    "enabled": false,
+    "network": "tailscale",
+    "port": 8765,
+    "token": ""
+  },
+  "avatar": {
+    "show": true,
+    "view": "auto",
+    "look": {
+      "hat": "witch",
+      "hatColour": "#3a1f5c",
+      "top": "robe",
+      "outfit": "#1c1c22",
+      "accent": "#7a4fd6",
+      "cape": "cape",
+      "capeColour": "#3a1f5c",
+      "legwear": "striped",
+      "tightsColour": "#1c1c22",
+      "shoes": "witchboots",
+      "shoesColour": "#1b1d27",
+      "necklace": "moon",
+      "jewel": "#d9b45a",
+      "prop": "wand",
+      "room": "witch",
+      "broom": "busy",
+      "belt": "off"
+    },
+    "saved": {},
+    "mode": "cartoon"
+  },
+  "addons": {
+    "packs": []
+  },
+  "voice": {
+    "speak": false,
+    "name": "",
+    "speed": 1.0
+  },
+  "units": "imperial",
+  "speed": {
+    "free_gpu": true
+  },
+  "history_turns": 6,
+  "github": {
+    "folder": "",
+    "remote": ""
+  },
+  "upgraded": [
+    "brain-qwen3",
+    "low-memory",
+    "answer-room",
+    "witch-name",
+    "witch-look",
+    "condensed-history",
+    "steve-names",
+    "hands-off",
+    "steps-v1",
+    "brain-off-v1",
+    "convert-all-v1"
+  ],
+  "retro_tv": {
+    "project": ""
+  }
+}

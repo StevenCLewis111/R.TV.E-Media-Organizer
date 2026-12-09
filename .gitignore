@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+logs/
+config/.env
+config/settings.json
+config/theme.json
+.pytest_cache/
+backups/
+.update_manifest.json
+*.new
+config/avatar/
+addons/
+config/memory.json
+config/reminders.json
+uploads/

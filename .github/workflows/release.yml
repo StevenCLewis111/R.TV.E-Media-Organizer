@@ -1,0 +1,40 @@
+# Two programs share this repo, each in its own folder with its own versions:
+#   Scarlett/                      tag scarlett-v<version>   -> Scarlett-<version>.zip
+#   Retro TV Emulator Organizer/   tag organizer-v<version>  -> Retro TV Emulator Organizer-<version>.zip
+# Publishing (the Publish button, or publish.bat) pushes the tag; this tests that program and builds its release.
+name: release
+on:
+  push:
+    tags: ["scarlett-v*", "organizer-v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Which program
+        run: |
+          case "$GITHUB_REF_NAME" in
+            scarlett-v*)  echo "DIR=Scarlett" >> "$GITHUB_ENV"; echo "NAME=Scarlett" >> "$GITHUB_ENV"; echo "VER=${GITHUB_REF_NAME#scarlett-v}" >> "$GITHUB_ENV" ;;
+            organizer-v*) echo "DIR=Retro TV Emulator Organizer" >> "$GITHUB_ENV"; echo "NAME=Retro TV Emulator Organizer" >> "$GITHUB_ENV"; echo "VER=${GITHUB_REF_NAME#organizer-v}" >> "$GITHUB_ENV" ;;
+          esac
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+        working-directory: ${{ env.DIR }}
+      - run: python -m pytest -q
+        working-directory: ${{ env.DIR }}
+      - name: The tag must match VERSION
+        working-directory: ${{ env.DIR }}
+        run: test "$VER" = "$(cat VERSION | tr -d '[:space:]')" || { echo "Tag $GITHUB_REF_NAME doesn't match VERSION $(cat VERSION)"; exit 1; }
+      - name: Build the download
+        run: |
+          git archive --format=zip --prefix="$NAME/" -o "$NAME-$VER.zip" "HEAD:$DIR"
+          awk -v v="$VER" '$0 ~ "^## "v" " {on=1; next} /^## / {on=0} on' "$DIR/CHANGELOG.md" > notes.md
+          test -s notes.md || echo "$NAME $VER" > notes.md
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$NAME-$VER.zip" --title "$NAME $VER" --notes-file notes.md

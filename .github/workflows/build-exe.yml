@@ -1,0 +1,39 @@
+name: Build the Windows .exe
+
+# Run it by hand: GitHub → Actions → "Build the Windows .exe" → Run workflow. When it's done, open the run and download
+# "R.TV.E-Media-Organizer-exe" from the Artifacts list at the bottom. (It also runs when you push a tag like v1.1.61.)
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the add-ons and the builder
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install guessit imageio-ffmpeg mutagen send2trash "pillow>=10" pyinstaller
+      - name: Build
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --onedir --windowed --name "R.TV.E Media Organizer" --icon ui\assets\organizer.ico `
+            --paths . --paths core --paths ui --paths tools `
+            --add-data "ui\assets;ui\assets" --add-data "ui\fonts;ui\fonts" --add-data "VERSION;." `
+            --collect-all guessit --collect-all babelfish --collect-all rebulk --collect-all imageio_ffmpeg --collect-all mutagen `
+            --hidden-import send2trash --hidden-import PIL._tkinter_finder main.py
+      - name: Check it starts
+        shell: pwsh
+        run: |
+          & ".\dist\R.TV.E Media Organizer\R.TV.E Media Organizer.exe" --check
+          if ($LASTEXITCODE -ne 0) { throw "the .exe didn't pass its own check" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: R.TV.E-Media-Organizer-exe
+          path: dist/R.TV.E Media Organizer
