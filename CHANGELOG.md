@@ -2,6 +2,9 @@
 
 Each version's notes are what the Organizer shows you before it updates itself.
 
+## 1.1.62 (2026-12-09)
+- GitHub now builds the Windows .exe by itself on every update of the repository, tests that it starts, and puts the newest one under Releases -> latest (`.github/workflows/build-exe.yml`).
+
 ## 1.1.61 (2026-12-09)
 - Settings now has only: Several at once, and Theme. The explanation above the colors, Panel strength, Updates and Always on top are gone (always on top stays as it was). The Theme label now sits centered beside its two sliders, with Reset colors to their right.
 - "colour" is now "color" everywhere.
